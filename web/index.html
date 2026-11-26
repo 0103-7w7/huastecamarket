@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Productos · HuastecaMarket</title>
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<main>
+  <h1>Productos</h1>
+  <p class="nota">Consume <b>GET /api/productos</b> con filtros y paginación. La API traduce cada petición a SQL.</p>
+
+  <form class="tarjeta campos" id="filtros">
+    <label>Categoría <select id="categoria"></select></label>
+    <label>Vendedor <select id="vendedor"></select></label>
+    <label>Estado
+      <select id="activo">
+        <option value="">Todos</option>
+        <option value="true">Activos</option>
+        <option value="false">Inactivos</option>
+      </select>
+    </label>
+    <label>Buscar <input id="q" type="search" placeholder="Ej. miel"></label>
+    <label>Por página
+      <select id="limite"><option>5</option><option selected>10</option><option>20</option></select>
+    </label>
+  </form>
+
+  <div id="aviso"></div>
+
+  <section class="tarjeta">
+    <div class="botones">
+      <h2 id="resumen" style="margin-right:auto">Productos</h2>
+      <button type="button" class="secundario" id="anterior">Anterior</button>
+      <span id="pagina" class="nota"></span>
+      <button type="button" class="secundario" id="siguiente">Siguiente</button>
+    </div>
+    <div class="tabla">
+      <table>
+        <thead><tr><th>ID</th><th>Producto</th><th>Categoría</th><th>Vendedor</th><th>Precio</th><th>Existencias</th><th>Estado</th></tr></thead>
+        <tbody id="tabla"></tbody>
+      </table>
+    </div>
+    <div id="operacion"></div>
+  </section>
+
+  <form class="tarjeta" id="nuevo">
+    <h2>Registrar producto</h2>
+    <p class="nota">Consume <b>POST /api/productos</b>.</p>
+    <div class="campos">
+      <label>Nombre <input id="n-nombre" required maxlength="150"></label>
+      <label>Precio (MXN) <input id="n-precio" type="number" step="0.01" min="0" required></label>
+      <label>Existencias <input id="n-stock" type="number" min="0" value="0"></label>
+      <label>Unidad <input id="n-unidad" placeholder="pieza" maxlength="30"></label>
+      <label>Categoría <select id="n-categoria"></select></label>
+      <label>Vendedor <select id="n-vendedor"></select></label>
+      <label>Descripción <input id="n-descripcion"></label>
+    </div>
+    <div class="botones"><button type="submit">Registrar</button></div>
+    <div id="aviso-nuevo"></div>
+    <div id="operacion-nuevo"></div>
+  </form>
+</main>
+
+<script src="app.js"></script>
+<script>
+menu("index.html");
+const $ = id => document.getElementById(id);
+let pagina = 1;
+
+async function cargar() {
+  const p = new URLSearchParams({
+    categoria: $("categoria").value,
+    vendedor: $("vendedor").value,
+    activo: $("activo").value,
+    q: $("q").value.trim(),
+    pagina: pagina,
+    limite: $("limite").value
+  });
+  try {
+    const r = await api("/productos?" + p);   // GET /api/productos?categoria=...
+    $("resumen").textContent = r.total + " productos";
+    $("pagina").textContent = "Página " + r.pagina + " de " + r.paginas;
+    $("anterior").disabled = r.pagina <= 1;
+    $("siguiente").disabled = r.pagina >= r.paginas;
+
+    const tb = $("tabla");
+    tb.textContent = "";
+    for (const x of r.productos) {
+      const tr = el("tr", "fila");
+      const estado = el("td");
+      estado.append(el("span", "chip " + (x.activo ? "" : "baja"), x.activo ? "activo" : "inactivo"));
+      tr.append(el("td", null, x.id), el("td", null, x.nombre), el("td", null, x.categoria),
+        el("td", null, x.vendedor), el("td", null, dinero(x.precio)),
+        el("td", null, x.stock + " " + x.unidad_medida), estado);
+      tr.addEventListener("click", () => { location.href = "producto.html?id=" + x.id; });
+      tb.append(tr);
+    }
+    if (!r.productos.length) {
+      const tr = el("tr");
+      const td = el("td", "nota", "Sin resultados");
+      td.colSpan = 7;
+      tr.append(td);
+      tb.append(tr);
+    }
+    verOperacion($("operacion"), r.operacion);
+    aviso($("aviso"), "");
+  } catch (e) {
+    aviso($("aviso"), e.message, "error");
+  }
+}
+
+// Cualquier cambio de filtro regresa a la página 1
+$("filtros").addEventListener("change", () => { pagina = 1; cargar(); });
+let espera;
+$("q").addEventListener("input", () => {            // debounce de 300 ms
+  clearTimeout(espera);
+  espera = setTimeout(() => { pagina = 1; cargar(); }, 300);
+});
+$("filtros").addEventListener("submit", ev => ev.preventDefault());
+$("anterior").addEventListener("click", () => { pagina--; cargar(); });
+$("siguiente").addEventListener("click", () => { pagina++; cargar(); });
+
+// POST /api/productos
+$("nuevo").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const datos = {
+    nombre: $("n-nombre").value,
+    precio: $("n-precio").value,
+    stock: $("n-stock").value,
+    unidadMedida: $("n-unidad").value,
+    categoriaId: $("n-categoria").value,
+    vendedorId: $("n-vendedor").value,
+    descripcion: $("n-descripcion").value
+  };
+  try {
+    const r = await api("/productos", "POST", datos);
+    aviso($("aviso-nuevo"), "Registrado con id " + r.producto.id);
+    verOperacion($("operacion-nuevo"), r.operacion);
+    $("nuevo").reset();
+    cargar();
+  } catch (e) {
+    aviso($("aviso-nuevo"), e.message, "error");
+  }
+});
+
+// Llena los selects (en paralelo) y carga la primera página
+Promise.all([
+  cargarCatalogos($("categoria"), $("vendedor"), "Todas las categorías", "Todos los vendedores"),
+  cargarCatalogos($("n-categoria"), $("n-vendedor"), null, null)
+]).then(cargar).catch(e => aviso($("aviso"), e.message, "error"));
+</script>
+</body>
+</html>

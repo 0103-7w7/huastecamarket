@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reporte · HuastecaMarket</title>
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<main>
+  <h1>Ventas por categoría</h1>
+  <p class="nota">
+    Consume <b>GET /api/reportes/ventas-categoria?vendedor=</b>. PostgreSQL hace el JOIN, la suma y el
+    porcentaje; el navegador solo recibe el resumen. No cuenta pedidos pendientes ni cancelados.
+  </p>
+
+  <form class="tarjeta campos" id="filtro">
+    <label>Vendedor <select id="vendedor"></select></label>
+  </form>
+  <div id="aviso"></div>
+
+  <section class="tarjeta">
+    <div class="tabla">
+      <table>
+        <thead><tr><th>Categoría</th><th>Pedidos</th><th>Unidades</th><th>Ingresos</th><th>Participación</th></tr></thead>
+        <tbody id="tabla"></tbody>
+      </table>
+    </div>
+  </section>
+  <div id="operacion"></div>
+</main>
+
+<script src="app.js"></script>
+<script>
+menu("reporte.html");
+const $ = id => document.getElementById(id);
+
+async function cargar() {
+  try {
+    const r = await api("/reportes/ventas-categoria?vendedor=" + encodeURIComponent($("vendedor").value));
+    const tb = $("tabla");
+    tb.textContent = "";
+    for (const c of r.categorias) {
+      const barra = el("div", "barra");
+      const relleno = el("span");
+      relleno.style.width = c.participacion + "%";
+      barra.append(relleno);
+      const celda = el("td");
+      celda.append(barra, el("span", "nota", c.participacion + " %"));
+      const tr = el("tr");
+      tr.append(el("td", null, c.categoria), el("td", null, c.pedidos),
+        el("td", null, c.unidades), el("td", null, dinero(c.ingresos)), celda);
+      tb.append(tr);
+    }
+    if (!r.categorias.length) {
+      const tr = el("tr");
+      const td = el("td", "nota", "Sin ventas");
+      td.colSpan = 5;
+      tr.append(td);
+      tb.append(tr);
+    }
+    verOperacion($("operacion"), r.operacion);
+    aviso($("aviso"), "");
+  } catch (e) {
+    aviso($("aviso"), e.message, "error");
+  }
+}
+
+$("filtro").addEventListener("change", cargar);
+cargarCatalogos(null, $("vendedor"), null, "Todos los vendedores").then(cargar)
+  .catch(e => aviso($("aviso"), e.message, "error"));
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+/* HuastecaMarket · estilos */
+:root{--fondo:#F6F3EC;--papel:#fff;--tinta:#1F2A1F;--suave:#5E6B5E;--linea:#DDD8CA;
+--verde:#2F6B3A;--verde2:#E4F1E4;--rojo:#B3261E;--rojo2:#FCE9E7;--azul:#1B5E8C;--azul2:#E4F0F8}
+@media (prefers-color-scheme:dark){:root{--fondo:#121812;--papel:#1B241B;--tinta:#E7EFE7;
+--suave:#9FB09F;--linea:#2E3B2E;--verde:#6FCB84;--verde2:#16301B;--rojo:#FF8A80;
+--rojo2:#3A1D1B;--azul:#6CB8EC;--azul2:#16293A;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:15px/1.5 system-ui,"Segoe UI",Roboto,sans-serif}
+header{background:#2F6B3A;color:#fff}
+header nav{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+header a{color:#fff;text-decoration:none;padding:6px 10px;border-radius:8px;font-weight:600}
+header a[aria-current],header a:hover{background:rgba(255,255,255,.2)}
+header b{margin-right:12px}
+#estado{margin-left:auto;font-size:.85rem}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 48px;display:grid;gap:16px}
+h1,h2{margin:0;line-height:1.2}
+p{margin:0}
+.nota{color:var(--suave);font-size:.9rem}
+.tarjeta{background:var(--papel);border:1px solid var(--linea);border-radius:12px;padding:16px;display:grid;gap:12px;align-content:start;min-width:0}
+.campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end}
+label{display:grid;gap:4px;font-size:.85rem;font-weight:600;color:var(--suave)}
+input,select,button{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--linea);background:var(--fondo);color:var(--tinta)}
+input,select{width:100%;min-width:0}
+button{background:var(--verde);color:var(--fondo);border:0;font-weight:700;cursor:pointer}
+button.secundario{background:transparent;color:var(--verde);border:1px solid var(--verde)}
+button.peligro{background:var(--rojo)}
+button:disabled{opacity:.45;cursor:default}
+.botones{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.aviso{border-radius:8px;padding:10px 12px;border-left:4px solid var(--verde);background:var(--verde2)}
+.aviso.error{border-color:var(--rojo);background:var(--rojo2)}
+.tabla{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--linea);white-space:nowrap}
+th{font-size:.75rem;text-transform:uppercase;color:var(--suave)}
+tbody tr.fila{cursor:pointer}
+tbody tr.fila:hover{background:var(--azul2)}
+.chip{display:inline-block;font-size:.75rem;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--verde2);color:var(--verde)}
+.chip.baja{background:var(--rojo2);color:var(--rojo)}
+.barra{height:10px;border-radius:999px;background:var(--linea);overflow:hidden;min-width:120px}
+.barra span{display:block;height:100%;background:var(--verde)}
+pre{background:#0E1B26;color:#D8EAF7;padding:10px 12px;border-radius:8px;font-size:.8rem;overflow-x:auto;white-space:pre-wrap;margin:0}
+summary{cursor:pointer;font-weight:600;color:var(--azul)}

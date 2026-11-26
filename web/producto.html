@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Producto · HuastecaMarket</title>
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<main>
+  <p><a href="index.html">← Productos</a></p>
+  <h1 id="titulo">Producto</h1>
+  <div id="aviso"></div>
+
+  <form class="tarjeta" id="editar">
+    <h2>Datos</h2>
+    <p class="nota">Consume <b>GET</b>, <b>PATCH</b> y <b>DELETE /api/productos/:id</b>. <span id="ventas"></span></p>
+    <div class="campos">
+      <label>Nombre <input id="nombre" maxlength="150"></label>
+      <label>Precio (MXN) <input id="precio" type="number" step="0.01" min="0"></label>
+      <label>Existencias <input id="stock" type="number" min="0"></label>
+      <label>Unidad <input id="unidad" maxlength="30"></label>
+      <label>Categoría <select id="categoria"></select></label>
+      <label>Vendedor <select id="vendedor"></select></label>
+      <label>Estado
+        <select id="activo"><option value="true">activo</option><option value="false">inactivo</option></select>
+      </label>
+      <label>Descripción <input id="descripcion"></label>
+    </div>
+    <div class="botones">
+      <button type="submit">Guardar cambios</button>
+      <button type="button" class="peligro" id="eliminar">Eliminar</button>
+    </div>
+  </form>
+  <div id="operacion"></div>
+</main>
+
+<script src="app.js"></script>
+<script>
+menu("");
+const $ = id => document.getElementById(id);
+const id = new URLSearchParams(location.search).get("id");
+
+async function cargar() {
+  try {
+    const r = await api("/productos/" + encodeURIComponent(id));
+    const p = r.producto;
+    $("titulo").textContent = p.nombre;
+    $("nombre").value = p.nombre;
+    $("precio").value = p.precio;
+    $("stock").value = p.stock;
+    $("unidad").value = p.unidad_medida || "";
+    $("categoria").value = p.categoria_id;
+    $("vendedor").value = p.vendedor_id;
+    $("activo").value = String(p.activo);
+    $("descripcion").value = p.descripcion || "";
+    $("ventas").textContent = "Unidades vendidas: " + p.unidades_vendidas
+      + " · Vendedor: " + p.vendedor + " (" + p.localidad + ", " + p.estado_republica + ")";
+    verOperacion($("operacion"), r.operacion);
+  } catch (e) {
+    aviso($("aviso"), e.message, "error");
+  }
+}
+
+// PATCH: solo se envían los campos del formulario
+$("editar").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  try {
+    const r = await api("/productos/" + encodeURIComponent(id), "PATCH", {
+      nombre: $("nombre").value,
+      precio: $("precio").value,
+      stock: $("stock").value,
+      unidadMedida: $("unidad").value,
+      categoriaId: $("categoria").value,
+      vendedorId: $("vendedor").value,
+      activo: $("activo").value === "true",
+      descripcion: $("descripcion").value
+    });
+    aviso($("aviso"), "Guardado: " + r.modificados + " registro modificado.");
+    verOperacion($("operacion"), r.operacion);
+    cargar();
+  } catch (e) {
+    aviso($("aviso"), e.message, "error");
+  }
+});
+
+// DELETE: la API lo impide si el producto aparece en pedidos
+$("eliminar").addEventListener("click", async () => {
+  if (!confirm("¿Eliminar este producto?")) return;
+  try {
+    const r = await api("/productos/" + encodeURIComponent(id), "DELETE");
+    aviso($("aviso"), "Eliminado. Regresando a la lista...");
+    verOperacion($("operacion"), r.operacion);
+    setTimeout(() => { location.href = "index.html"; }, 1500);
+  } catch (e) {
+    aviso($("aviso"), e.message, "error");
+  }
+});
+
+cargarCatalogos($("categoria"), $("vendedor"), null, null).then(cargar)
+  .catch(e => aviso($("aviso"), e.message, "error"));
+</script>
+</body>
+</html>
