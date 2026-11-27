@@ -1,4 +1,4 @@
-// HuastecaMarket · conexión con PostgreSQL (Supabase).
+// HuastecaMarket · conexión con PostgreSQL .
 // La cadena de conexión NO va en el código: se lee de DATABASE_URL.
 const { Pool } = require("pg");
 
@@ -14,8 +14,8 @@ const pool = new Pool({
   max: 10,                        // máximo de conexiones simultáneas
   connectionTimeoutMillis: 5000,  // si en 5 s no conecta, marca error
   idleTimeoutMillis: 30000,       // cierra conexiones ociosas
-  // Supabase exige SSL. rejectUnauthorized:false cifra pero no verifica el
-  // certificado; para verificarlo, descarga el certificado CA en Supabase.
+  // exige SSL. rejectUnauthorized:false cifra pero no verifica el
+  // certificado; para verificarlo, descarga el certificado CA .
   ssl: { rejectUnauthorized: false }
 });
 

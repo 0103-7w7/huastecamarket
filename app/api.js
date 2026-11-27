@@ -1,4 +1,4 @@
-// HuastecaMarket · operaciones de la API sobre PostgreSQL (Supabase).
+// HuastecaMarket · operaciones de la API sobre PostgreSQL.
 // Cada función valida, ejecuta SQL con PARÁMETROS ($1, $2...) y devuelve un
 // objeto. El campo "operacion" muestra el SQL que se ejecutó.
 const { pool } = require("./bd");
