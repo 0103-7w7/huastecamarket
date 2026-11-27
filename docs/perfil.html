@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi perfil · HuastecaMarket</title>
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<main>
+  <h1>Mi perfil</h1>
+  <div id="aviso"></div>
+
+  <section class="tarjeta" id="tarjeta" hidden>
+    <div class="perfil">
+      <div class="avatar" id="avatar"></div>
+      <div>
+        <h2 id="nombre"></h2>
+        <span class="chip" id="rol"></span>
+      </div>
+    </div>
+    <div class="datos" id="datos"></div>
+    <h2 id="titulo-extra"></h2>
+    <div class="datos" id="extra"></div>
+    <p class="nota">La sesión dura 1 hora.</p>
+    <div class="botones">
+      <button type="button" class="secundario" id="salir">Cerrar sesión</button>
+    </div>
+  </section>
+</main>
+
+<script src="app.js"></script>
+<script>
+if (!leerSesion()) location.replace("login.html");   // sin sesión, al login
+menu("perfil.html");
+const $ = id => document.getElementById(id);
+
+function dato(contenedor, etiqueta, valor) {
+  const d = el("div");
+  const vacio = valor === null || valor === undefined || valor === "";
+  d.append(el("span", null, etiqueta), el("b", null, vacio ? "—" : valor));
+  contenedor.append(d);
+}
+
+async function cargar() {
+  try {
+    // GET /api/auth/perfil (con el token)
+    const r = await api("/auth/perfil", "GET", undefined, true);
+    const u = r.usuario;
+    const iniciales = u.nombre.split(" ").slice(0, 2).map(p => p[0]).join("").toUpperCase();
+    $("avatar").textContent = iniciales;
+    $("nombre").textContent = u.nombre;
+    $("rol").textContent = u.rol;
+
+    dato($("datos"), "Correo", u.email);
+    dato($("datos"), "Teléfono", u.telefono);
+    dato($("datos"), "Miembro desde", new Date(u.fecha_registro).toLocaleDateString("es-MX"));
+
+    const x = r.extra;
+    if (x.tipo === "vendedor") {
+      $("titulo-extra").textContent = "Mi negocio";
+      dato($("extra"), "Negocio", x.nombre_negocio);
+      dato($("extra"), "Localidad", x.localidad ? x.localidad + ", " + x.estado_republica : null);
+      dato($("extra"), "Productos activos", x.productos_activos);
+    } else if (x.tipo === "comprador") {
+      $("titulo-extra").textContent = "Mis compras";
+      dato($("extra"), "Pedidos realizados", x.pedidos);
+      dato($("extra"), "Total comprado", dinero(x.gastado));
+    } else {
+      $("titulo-extra").textContent = "Resumen de la plataforma";
+      dato($("extra"), "Usuarios registrados", x.usuarios);
+      dato($("extra"), "Productos", x.productos);
+    }
+    $("tarjeta").hidden = false;
+  } catch (e) {
+    if (!leerSesion()) { location.replace("login.html"); return; }   // token vencido
+    aviso($("aviso"), e.message, "error");
+  }
+}
+
+$("salir").addEventListener("click", () => { cerrarSesion(); location.href = "login.html"; });
+cargar();
+</script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iniciar sesión · HuastecaMarket</title>
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<main>
+  <form class="tarjeta login" id="form" autocomplete="on">
+    <h1>Iniciar sesión</h1>
+    <p class="nota">Entra con tu correo y contraseña.</p>
+    <label>Correo
+      <input id="email" type="email" autocomplete="username" required maxlength="150">
+    </label>
+    <label>Contraseña
+      <input id="password" type="password" autocomplete="current-password" required maxlength="72">
+    </label>
+    <button type="submit" id="entrar">Entrar</button>
+    <div id="aviso"></div>
+  </form>
+</main>
+
+<script src="app.js"></script>
+<script>
+if (leerSesion()) location.replace("perfil.html");   // ya inició sesión
+menu("login.html");
+const $ = id => document.getElementById(id);
+
+$("form").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const boton = $("entrar");
+  boton.disabled = true;
+  boton.textContent = "Entrando...";
+  aviso($("aviso"), "");
+  try {
+    // POST /api/auth/login
+    const r = await api("/auth/login", "POST", {
+      email: $("email").value,
+      password: $("password").value
+    });
+    guardarSesion(r.token, r.usuario);
+    location.href = "perfil.html";
+  } catch (e) {
+    aviso($("aviso"), e.message, "error");
+    $("password").value = "";          // nunca se conserva la contraseña en pantalla
+    boton.disabled = false;
+    boton.textContent = "Entrar";
+  }
+});
+</script>
+</body>
+</html>

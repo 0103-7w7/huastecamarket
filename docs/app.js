@@ -1,17 +1,34 @@
 // HuastecaMarket · funciones comunes de las páginas.
 // Las páginas NO se conectan a la base: CONSUMEN la API REST con fetch.
 
-// En GitHub Pages llama a la API de Render; en Codespaces usa el mismo servidor.
 const API_BASE = location.hostname.endsWith("github.io")
   ? "https://TU-SERVICIO.onrender.com"
   : "";
 
-// Llama a la API y devuelve el JSON; si hay error, lanza su mensaje
-async function api(ruta, metodo = "GET", datos) {
+// ---- Sesión: el token vive en sessionStorage (se borra al cerrar la pestaña)
+const CLAVE_SESION = "hm_sesion";
+
+function leerSesion() {
+  try { return JSON.parse(sessionStorage.getItem(CLAVE_SESION)); } catch (e) { return null; }
+}
+function guardarSesion(token, usuario) {
+  try { sessionStorage.setItem(CLAVE_SESION, JSON.stringify({ token, usuario })); } catch (e) {}
+}
+function cerrarSesion() {
+  try { sessionStorage.removeItem(CLAVE_SESION); } catch (e) {}
+}
+
+// Llama a la API y devuelve el JSON; si hay error, lanza su mensaje.
+// conToken = true agrega el encabezado Authorization (solo donde hace falta).
+async function api(ruta, metodo = "GET", datos, conToken = false) {
   const opciones = { method: metodo, headers: {} };
   if (datos) {
     opciones.headers["Content-Type"] = "application/json";
     opciones.body = JSON.stringify(datos);
+  }
+  if (conToken) {
+    const s = leerSesion();
+    if (s && s.token) opciones.headers["Authorization"] = "Bearer " + s.token;
   }
   let r;
   try {
@@ -20,6 +37,7 @@ async function api(ruta, metodo = "GET", datos) {
     throw new Error("Sin conexión con el servidor: revisa que la API esté corriendo.");
   }
   const json = await r.json().catch(() => ({}));
+  if (r.status === 401 && conToken) cerrarSesion();   // token vencido o inválido
   if (!r.ok) throw new Error(json.error || "Error HTTP " + r.status);
   return json;
 }
@@ -37,7 +55,7 @@ function aviso(contenedor, texto, tipo = "") {
   if (texto) contenedor.append(el("div", "aviso " + tipo, texto));
 }
 
-// Muestra el SQL que ejecutó la API
+// Muestra el SQL que ejecutó la API (las páginas de login y perfil no lo usan)
 function verOperacion(contenedor, lineas) {
   contenedor.textContent = "";
   const d = el("details");
@@ -48,7 +66,6 @@ function verOperacion(contenedor, lineas) {
 
 const dinero = n => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(n);
 
-// Llena un <select>; "todos" es el texto de la opción vacía (o null para no ponerla)
 function llenar(select, lista, etiqueta, todos) {
   select.textContent = "";
   if (todos) select.append(new Option(todos, ""));
@@ -61,7 +78,7 @@ async function cargarCatalogos(selCategoria, selVendedor, todasCat, todosVend) {
   if (selVendedor) llenar(selVendedor, v.vendedores, x => x.nombre_negocio + " · " + x.localidad, todosVend);
 }
 
-// Menú superior y estado de la conexión
+// Menú superior: enlaces, estado de la conexión y sesión
 function menu(actual) {
   const nav = el("nav");
   nav.append(el("b", null, "HuastecaMarket"));
@@ -74,6 +91,23 @@ function menu(actual) {
   const estado = el("span", null, "Conectando...");
   estado.id = "estado";
   nav.append(estado);
+
+  const sesion = leerSesion();
+  if (sesion && sesion.usuario) {
+    const a = el("a", null, sesion.usuario.nombre);
+    a.href = "perfil.html";
+    if (actual === "perfil.html") a.setAttribute("aria-current", "page");
+    const salir = el("button", null, "Salir");
+    salir.type = "button";
+    salir.addEventListener("click", () => { cerrarSesion(); location.href = "login.html"; });
+    nav.append(a, salir);
+  } else {
+    const a = el("a", null, "Iniciar sesión");
+    a.href = "login.html";
+    if (actual === "login.html") a.setAttribute("aria-current", "page");
+    nav.append(a);
+  }
+
   const header = el("header");
   header.append(nav);
   document.body.prepend(header);

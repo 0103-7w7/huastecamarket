@@ -1,17 +1,14 @@
 // HuastecaMarket · servidor web y API REST.
-// En Codespaces entrega también la carpeta docs/ (la página); en Render solo
-// se usa la API y la página vive en GitHub Pages.
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const api = require("./api");
+const auth = require("./auth");
 const { pool, cerrar } = require("./bd");
 
 const PUERTO = process.env.PORT || 3000;
 const WEB = path.join(__dirname, "..", "docs");
-// Origen permitido por CORS: solo el dominio, ej. https://usuario.github.io
 const ORIGEN_WEB = process.env.ORIGEN_WEB || "";
-// En la API pública se activa SOLO_LECTURA=true para bloquear POST/PATCH/DELETE
 const SOLO_LECTURA = process.env.SOLO_LECTURA === "true";
 
 const TIPOS = {
@@ -43,7 +40,7 @@ function cors(req, res) {
   if (ORIGEN_WEB && req.headers.origin === ORIGEN_WEB) {
     res.setHeader("Access-Control-Allow-Origin", ORIGEN_WEB);
     res.setHeader("Access-Control-Allow-Methods", "GET,POST,PATCH,DELETE,OPTIONS");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
     res.setHeader("Vary", "Origin");
   }
 }
@@ -75,9 +72,16 @@ async function rutaApi(req, ruta, q) {
   const m = req.method;
   const id = (ruta.match(/^\/api\/productos\/(\d+)$/) || [])[1];
 
-  if (SOLO_LECTURA && m !== "GET") {
+  // En la API pública solo se permite leer... y entrar con el login
+  if (SOLO_LECTURA && m !== "GET" && ruta !== "/api/auth/login") {
     throw new api.ErrorApi(403, "Esta API pública es de solo lectura");
   }
+
+  // Autenticación
+  if (m === "POST" && ruta === "/api/auth/login") return auth.login(await leerJSON(req));
+  if (m === "GET" && ruta === "/api/auth/perfil") return auth.perfil(req);
+
+  // Productos y reportes
   if (m === "GET" && (ruta === "/api/salud" || ruta === "/api/proyecto")) return api.salud();
   if (m === "GET" && ruta === "/api/categorias") return api.categorias();
   if (m === "GET" && ruta === "/api/vendedores") return api.vendedores();
@@ -100,6 +104,10 @@ const servidor = http.createServer(async (req, res) => {
   if (!ruta.startsWith("/api/")) return archivoWeb(ruta, res);
 
   cors(req, res);
+  // Las respuestas de la API no se guardan en caché y no se reinterpretan
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+
   if (req.method === "OPTIONS") {   // petición previa (preflight) del navegador
     res.writeHead(204);
     return res.end();
@@ -116,7 +124,6 @@ const servidor = http.createServer(async (req, res) => {
       codigo = err.codigo;
       respuesta = { error: err.message };
     } else {
-      // Error inesperado: el detalle va a la terminal, no al navegador
       codigo = 500;
       respuesta = { error: "Error interno del servidor" };
       console.error("Error:", e.message);
@@ -139,7 +146,6 @@ pool.query("SELECT 1")
     process.exit(1);
   });
 
-// Ctrl + C (local) o SIGTERM (Render): cierra las conexiones antes de salir
 for (const senal of ["SIGINT", "SIGTERM"]) {
   process.on(senal, async () => {
     await cerrar();
